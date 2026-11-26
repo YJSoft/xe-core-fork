@@ -2306,6 +2306,21 @@ class documentController extends document
 		$message_content = strip_tags(Context::get('message_content'));
 		if($message_content) $message_content = nl2br($message_content);
 
+		// Copying or moving into a module requires management and posting
+		// permission in the destination, not only in the source module.
+		if($type == 'move' || $type == 'copy')
+		{
+			if(!$module_srl) return new BaseObject(-1, 'fail_to_move');
+			$oModuleModel = getModel('module');
+			$target_module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
+			if(!$target_module_info) return new BaseObject(-1, 'msg_not_founded');
+			$target_grant = $oModuleModel->getGrant($target_module_info, Context::get('logged_info'));
+			if(!$target_grant->manager || empty($target_grant->write_document))
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
+		}
+
 		$cart = Context::get('cart');
 		$document_srl_list = (!is_array($cart)) ? explode('|@|', $cart) : $cart;
 
